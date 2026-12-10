@@ -1,0 +1,10 @@
+.venv
+dataset
+notebooks
+report
+scripts
+**/__pycache__
+**/node_modules
+app/frontend/dist
+app/backend/feedback
+.claude
