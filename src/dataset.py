@@ -15,10 +15,8 @@ except ImportError:
     from preprocess import SIZE_SCRATCH, clean_character, load_gray, to_model_input
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = ROOT / "dataset" / "data_clean"
-
-LABELS = ["ha", "na", "ca", "ra", "ka", "da", "ta", "sa", "wa", "la",
-          "pa", "dha", "ja", "ya", "nya", "ma", "ga", "ba", "tha", "nga"]
+DATA_DIR = ROOT / "dataset" / "data_sandhangan"
+LABELS = sorted(p.name for p in (DATA_DIR / "images").iterdir() if p.is_dir())
 LABEL_TO_IDX = {name: i for i, name in enumerate(LABELS)}
 
 

@@ -118,7 +118,7 @@ def evaluate(source, split="test", data_dir=DATA_DIR, show=True, device=None,
     probs, preds, targets = predict(model, loader, device)
 
     top3 = np.argsort(-probs, axis=1)[:, :3]
-    pred_df = ds.df[["filepath", "source", "writer_tag"]].copy()
+    pred_df = ds.df[["filepath", "source"]].copy()
     pred_df["true"] = [labels[i] for i in targets]
     pred_df["predicted"] = [labels[i] for i in preds]
     pred_df["correct"] = preds == targets
@@ -159,7 +159,8 @@ def evaluate(source, split="test", data_dir=DATA_DIR, show=True, device=None,
         print(pd.DataFrame(metrics).T.round(3).to_string())
         print("inference per image: preprocess %.1f ms + model %.1f ms (%s)"
               % (timing["preprocess_ms"], timing["model_ms"], timing["device"]))
-        show_figure(plot_confusion(cm, labels, title))
+        # show_figure(plot_confusion(cm, labels, title))
+        print(top_confusions(cm, labels, 20).to_string())
     return ev
 
 

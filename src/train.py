@@ -226,7 +226,7 @@ def run_experiment(model_name, run_name=None, *, pretrained=True, freeze_backbon
     if data_dir is not None:
         loader_kwargs["data_dir"] = data_dir
     loaders = make_loaders(**loader_kwargs)
-    model = build_model(model_name, pretrained=pretrained,
+    model = build_model(model_name, num_classes=len(LABELS), pretrained=pretrained,
                         freeze_backbone=freeze_backbone, dropout=dropout)
 
     name = run_name or model_name
