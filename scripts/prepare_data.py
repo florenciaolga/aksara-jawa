@@ -1,12 +1,13 @@
 import csv
 import hashlib
 import shutil
-import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from PIL import Image
+from sklearn.model_selection import train_test_split
 
 ROOT = Path(__file__).resolve().parent.parent
 D1_DIR = ROOT / "dataset" / "dataset_raw" / "phiard aksara jawa" / "v3" / "v3"
@@ -15,7 +16,10 @@ OUT = ROOT / "dataset" / "data_clean"
 
 AUG_SUFFIXES = {"b", "r5", "r10", "rm5", "rm10"}
 LABELS = ["ha", "na", "ca", "ra", "ka", "da", "ta", "sa", "wa", "la", "pa", "dha", "ja", "ya", "nya", "ma", "ga", "ba", "tha", "nga"]
-NEAR_DUP_MAX_DIST = 4 
+NEAR_DUP_MAX_DIST = 4
+
+SEED = 42
+SIZES = {"digital": (66, 66), "paper": (75, 75)}  # (n_val, n_test) per source
 
 
 def is_augmented(path):
@@ -59,10 +63,7 @@ def collect():
     return rows
 
 
-def main():
-    if OUT.exists():
-        sys.exit("data_clean/ already exists. Delete or rename it first.")
-
+def audit_and_copy():
     rows = collect()
     report = []
     broken, hashes = [], []
@@ -155,30 +156,35 @@ def main():
     print(text)
 
 
+def make_splits(meta_path, out_path):
+    meta = pd.read_csv(meta_path)
+    parts = []
+    for source, (n_val, n_test) in SIZES.items():
+        df = meta[meta["source"] == source]
+        rest, test = train_test_split(df, test_size=n_test, stratify=df["label"],
+                                      random_state=SEED)
+        train, val = train_test_split(rest, test_size=n_val, stratify=rest["label"],
+                                      random_state=SEED)
+        parts += [train.assign(split="train"), val.assign(split="val"),
+                  test.assign(split="test")]
+
+    out = pd.concat(parts).sort_values(["split", "label", "source", "filepath"])
+    assert out["filepath"].is_unique and len(out) == len(meta)
+    out.to_csv(out_path, index=False)
+
+    print(pd.crosstab(out["split"], out["source"], margins=True), "\n")
+    print(pd.crosstab(out["label"], out["split"]).T, "\n")
+    print("OK: no image in more than one split ->", out_path)
+    return out
+
+
+def main():
+    if OUT.exists():
+        print("data_clean/ already exists: skipping audit and copy, only making splits.")
+    else:
+        audit_and_copy()
+    make_splits(OUT / "metadata.csv", OUT / "splits.csv")
+
+
 if __name__ == "__main__":
     main()
-
-import pandas as pd
-from sklearn.model_selection import train_test_split
-
-SEED = 42
-SIZES = {"digital": (66, 66), "paper": (75, 75)}
-
-meta = pd.read_csv(sys.argv[1])
-parts = []
-for source, (n_val, n_test) in SIZES.items():
-    df = meta[meta["source"] == source]
-    rest, test = train_test_split(df, test_size=n_test, stratify=df["label"],
-                                  random_state=SEED)
-    train, val = train_test_split(rest, test_size=n_val, stratify=rest["label"],
-                                  random_state=SEED)
-    parts += [train.assign(split="train"), val.assign(split="val"),
-              test.assign(split="test")]
-
-out = pd.concat(parts).sort_values(["split", "label", "source", "filepath"])
-out.to_csv(sys.argv[2], index=False)
-
-print(pd.crosstab(out["split"], out["source"], margins=True), "\n")
-print(pd.crosstab(out["label"], out["split"]).T, "\n")
-assert out["filepath"].is_unique and len(out) == len(meta)
-print("OK: no image in more than one split")
