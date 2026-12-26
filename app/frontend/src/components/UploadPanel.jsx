@@ -1,4 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
+import { motion } from 'motion/react'
+
+function CameraIcon() {
+  return (
+    <svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8 22h10l4-7h20l4 7h10v28H8z" />
+      <circle cx="32" cy="35" r="9" />
+      <circle cx="32" cy="35" r="3.5" fill="currentColor" fillOpacity="0.3" />
+      <path d="M46 28h4" />
+    </svg>
+  )
+}
 
 export default function UploadPanel({ onSubmit, busy }) {
   const inputRef = useRef(null)
@@ -34,8 +46,7 @@ export default function UploadPanel({ onSubmit, busy }) {
   return (
     <div className="input-panel">
       <p className="hint">
-        Unggah foto <strong>satu huruf</strong> yang ditulis di kertas. Usahakan latar polos dan
-        huruf terlihat jelas.
+        Unggah foto <strong>satu huruf</strong> yang ditulis di kertas. Usahakan latar polos dan huruf terlihat jelas.
       </p>
       <div
         className={'dropzone' + (dragging ? ' dragging' : '')}
@@ -51,10 +62,22 @@ export default function UploadPanel({ onSubmit, busy }) {
         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && inputRef.current.click()}
       >
         {file && preview ? (
-          <img src={preview} alt="Gambar yang dipilih" className="upload-preview" />
+          <motion.img
+            src={preview}
+            alt="Gambar yang dipilih"
+            className="upload-preview"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+          />
         ) : (
           <div className="dropzone-text">
-            <span className="dropzone-icon">📷</span>
+            <motion.span
+              className="dropzone-icon"
+              animate={{ y: [0, -8, 0], rotate: [-3, 3, -3] }}
+              transition={{ repeat: Infinity, duration: 4, ease: 'easeInOut' }}
+            >
+              <CameraIcon />
+            </motion.span>
             <span>Klik untuk memilih atau mengambil foto</span>
             <span className="muted">atau seret gambar ke sini</span>
           </div>
@@ -80,14 +103,16 @@ export default function UploadPanel({ onSubmit, busy }) {
           </button>
         )}
       </div>
-      <button
+      <motion.button
         type="button"
         className="btn primary wide"
         onClick={() => onSubmit(file, 'upload', file.name)}
         disabled={!file || busy}
+        whileHover={{ scale: !file || busy ? 1 : 1.025 }}
+        whileTap={{ scale: 0.97 }}
       >
         {busy ? 'Mengenali…' : 'Kenali huruf'}
-      </button>
+      </motion.button>
     </div>
   )
 }

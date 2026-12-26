@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 
 const SIZE = 400
 
@@ -76,8 +77,7 @@ export default function DrawCanvas({ onSubmit, busy }) {
 
   const undo = () => {
     if (!strokes.length) return
-    const prev = strokes[strokes.length - 1]
-    ctx().putImageData(prev, 0, 0)
+    ctx().putImageData(strokes[strokes.length - 1], 0, 0)
     setStrokes(strokes.slice(0, -1))
     if (strokes.length === 1) setEmpty(true)
   }
@@ -88,29 +88,48 @@ export default function DrawCanvas({ onSubmit, busy }) {
 
   return (
     <div className="input-panel">
-      <p className="hint">Tulis <strong>satu huruf</strong> aksara Jawa di kotak putih ini.</p>
-      <canvas
-        ref={canvasRef}
-        width={SIZE}
-        height={SIZE}
-        className="draw-canvas"
-        aria-label="Kanvas untuk menulis huruf"
-        onPointerDown={start}
-        onPointerMove={move}
-        onPointerUp={end}
-        onPointerCancel={end}
-        onPointerLeave={end}
-      />
+      <p className="hint">
+        Tulis <strong>satu huruf</strong> aksara Jawa di dalam bingkai ini.
+      </p>
+
+      <div className="canvas-frame">
+        <canvas
+          ref={canvasRef}
+          width={SIZE}
+          height={SIZE}
+          className="draw-canvas"
+          aria-label="Kanvas untuk menulis huruf"
+          onPointerDown={start}
+          onPointerMove={move}
+          onPointerUp={end}
+          onPointerCancel={end}
+          onPointerLeave={end}
+        />
+        <div className="canvas-guide" aria-hidden="true" />
+        <AnimatePresence>
+          {empty && (
+            <motion.div
+              className="canvas-ghost"
+              lang="jv"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, scale: 1.4, filter: 'blur(6px)' }}
+              transition={{ duration: 0.5 }}
+              aria-hidden="true"
+            >
+              <motion.span animate={{ y: [0, -10, 0], opacity: [0.18, 0.32, 0.18] }} transition={{ repeat: Infinity, duration: 4.5, ease: 'easeInOut' }}>
+                ꦲ
+              </motion.span>
+              <small>mulai menulis…</small>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
       <div className="toolbar">
         <label className="brush">
           Tebal
-          <input
-            type="range"
-            min="6"
-            max="28"
-            value={brush}
-            onChange={(e) => setBrush(Number(e.target.value))}
-          />
+          <input type="range" min="6" max="28" value={brush} onChange={(e) => setBrush(Number(e.target.value))} />
         </label>
         <button type="button" className="btn ghost" onClick={undo} disabled={!strokes.length || busy}>
           Undo
@@ -119,9 +138,17 @@ export default function DrawCanvas({ onSubmit, busy }) {
           Hapus
         </button>
       </div>
-      <button type="button" className="btn primary wide" onClick={submit} disabled={empty || busy}>
+
+      <motion.button
+        type="button"
+        className="btn primary wide"
+        onClick={submit}
+        disabled={empty || busy}
+        whileHover={{ scale: empty || busy ? 1 : 1.025 }}
+        whileTap={{ scale: 0.97 }}
+      >
         {busy ? 'Mengenali…' : 'Kenali huruf'}
-      </button>
+      </motion.button>
     </div>
   )
 }

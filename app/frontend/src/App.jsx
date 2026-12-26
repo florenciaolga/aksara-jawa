@@ -1,8 +1,16 @@
 import { useEffect, useState } from 'react'
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { getHealth, predict } from './api.js'
+import { shouldShowIntro } from './lib/intro.js'
+import Background from './components/Background.jsx'
+import Intro from './components/Intro.jsx'
+import Hero from './components/Hero.jsx'
+import Panel from './components/Panel.jsx'
 import DrawCanvas from './components/DrawCanvas.jsx'
 import UploadPanel from './components/UploadPanel.jsx'
 import ResultPanel from './components/ResultPanel.jsx'
+import Mandala from './art/Mandala.jsx'
+import Mascot from './components/Mascot.jsx'
 
 const TABS = [
   { id: 'canvas', label: 'Tulis di layar' },
@@ -10,6 +18,7 @@ const TABS = [
 ]
 
 export default function App() {
+  const [intro] = useState(shouldShowIntro)
   const [tab, setTab] = useState('canvas')
   const [info, setInfo] = useState(null)
   const [serverError, setServerError] = useState('')
@@ -42,79 +51,111 @@ export default function App() {
     setError('')
   }
 
+  const t0 = intro ? 3.0 : 0.1
+
   return (
-    <div className="page">
-      <header className="header">
-        <div className="header-glyphs" lang="jv" aria-hidden="true">
-          ꦲꦤꦕꦫꦏ
-        </div>
-        <h1>Pengenal Aksara Jawa</h1>
-        <p className="subtitle">
-          Tulis atau foto satu huruf dasar (nglegena) aksara Jawa, lalu model akan menebak hurufnya.
-        </p>
-      </header>
+    <>
+      <Background />
+      <Intro enabled={intro} />
+      <div className="grain" aria-hidden="true" />
 
-      {serverError && <div className="banner error-banner">{serverError}</div>}
+      <div className="page">
+        <Hero delay={t0} />
 
-      <main className="layout">
-        <section className="card">
-          <div className="tabs" role="tablist">
-            {TABS.map((t) => (
-              <button
-                type="button"
-                key={t.id}
-                role="tab"
-                aria-selected={tab === t.id}
-                className={'tab' + (tab === t.id ? ' active' : '')}
-                onClick={() => switchTab(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-          {tab === 'canvas' ? (
-            <DrawCanvas onSubmit={recognise} busy={busy} />
-          ) : (
-            <UploadPanel onSubmit={recognise} busy={busy} />
-          )}
-        </section>
+        {serverError && <div className="banner error-banner">{serverError}</div>}
 
-        <section className="card">
-          {result ? (
-            <ResultPanel key={result.processed_image} result={result} labels={info?.labels || []} />
-          ) : (
-            <div className="placeholder">
-              {busy ? (
-                <div className="spinner" aria-label="Memproses" />
-              ) : error ? (
-                <p className="error">{error}</p>
-              ) : (
-                <p className="muted">Hasil pengenalan akan muncul di sini.</p>
-              )}
-            </div>
-          )}
-        </section>
-      </main>
-
-      {info && (
-        <section className="card reference">
-          <h2>20 huruf yang dikenali</h2>
-          <div className="reference-grid">
-            {info.labels.map((l) => (
-              <div key={l.label} className="reference-item">
-                <span className="reference-glyph" lang="jv">
-                  {l.glyph}
-                </span>
-                <span>{l.label}</span>
+        <main className="layout">
+          <Panel delay={t0 + 0.2}>
+            <LayoutGroup>
+              <div className="tabs" role="tablist">
+                {TABS.map((t) => (
+                  <button
+                    type="button"
+                    key={t.id}
+                    role="tab"
+                    aria-selected={tab === t.id}
+                    className={'tab' + (tab === t.id ? ' active' : '')}
+                    onClick={() => switchTab(t.id)}
+                  >
+                    {tab === t.id && (
+                      <motion.span layoutId="tab-pill" className="tab-pill" transition={{ type: 'spring', stiffness: 380, damping: 30 }} />
+                    )}
+                    <span className="tab-label">{t.label}</span>
+                  </button>
+                ))}
               </div>
-            ))}
-          </div>
-        </section>
-      )}
+            </LayoutGroup>
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={tab}
+                initial={{ opacity: 0, x: tab === 'canvas' ? -24 : 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: tab === 'canvas' ? 24 : -24 }}
+                transition={{ duration: 0.25 }}
+              >
+                {tab === 'canvas' ? <DrawCanvas onSubmit={recognise} busy={busy} /> : <UploadPanel onSubmit={recognise} busy={busy} />}
+              </motion.div>
+            </AnimatePresence>
+          </Panel>
 
-      <footer className="footer muted small">
-        Model: {info ? info.model : '…'} · Proyek Deep Learning COMP6826001 · BINUS University
-      </footer>
-    </div>
+          <Panel delay={t0 + 0.35}>
+            <AnimatePresence mode="wait">
+              {result ? (
+                <motion.div key={result.processed_image} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                  <ResultPanel result={result} labels={info?.labels || []} />
+                </motion.div>
+              ) : (
+                <motion.div
+                  key={busy ? 'busy' : error ? 'error' : 'idle'}
+                  className="placeholder"
+                  initial={{ opacity: 0, scale: 0.94 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0 }}
+                >
+                  {busy ? (
+                    <>
+                      <Mandala className="spinner" />
+                      <p className="muted pulse">Mengeja aksara…</p>
+                    </>
+                  ) : error ? (
+                    <p className="error">{error}</p>
+                  ) : (
+                    <Mascot />
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </Panel>
+        </main>
+
+        {info && (
+          <Panel className="reference" delay={0.1}>
+            <h2>20 huruf yang dikenali</h2>
+            <div className="reference-grid">
+              {info.labels.map((l, i) => (
+                <motion.div
+                  key={l.label}
+                  className="reference-item"
+                  initial={{ opacity: 0, y: 24, scale: 0.8 }}
+                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.035, type: 'spring', damping: 14 }}
+                  whileHover={{ y: -6, rotate: -2 }}
+                >
+                  <span className="reference-glyph" lang="jv">
+                    {l.glyph}
+                  </span>
+                  <span>{l.label}</span>
+                </motion.div>
+              ))}
+            </div>
+          </Panel>
+        )}
+
+        <footer className="footer muted small">
+          Model: {info ? info.model : '…'} · Proyek Deep Learning COMP6826001 · BINUS University
+        </footer>
+      </div>
+    </>
   )
 }
