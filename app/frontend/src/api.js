@@ -34,10 +34,3 @@ export function predict(blob, source, filename = 'image.png') {
   return request('/api/predict', { method: 'POST', body: form })
 }
 
-export function sendFeedback(feedback) {
-  return request('/api/feedback', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(feedback),
-  })
-}

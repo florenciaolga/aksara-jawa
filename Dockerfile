@@ -16,7 +16,7 @@ RUN pip install --no-cache-dir -r app/backend/requirements.txt
 
 COPY src/preprocess.py src/models.py src/
 COPY app/backend/main.py app/backend/
-COPY models/final_resnet18.pt models/
+COPY models/final_mobilenet_v3_small.pt models/
 COPY --from=frontend /frontend/dist app/frontend/dist
 
 ENV PORT=8000

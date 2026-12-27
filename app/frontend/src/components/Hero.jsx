@@ -85,7 +85,7 @@ export default function Hero({ delay = 0 }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: delay + 1.5, duration: 0.9 }}
       >
-        Tulis atau foto satu huruf dasar (<em>nglegena</em>) aksara Jawa, lalu biarkan model menebak hurufnya.
+        Tulis atau foto satu huruf aksara Jawa, lalu biarkan model menebak hurufnya.
       </motion.p>
     </header>
   )

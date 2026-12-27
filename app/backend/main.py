@@ -24,9 +24,8 @@ sys.path.insert(0, str(ROOT / "src"))
 from models import build_model
 from preprocess import clean_character, load_gray, to_model_input
 
-MODEL_PATH = Path(os.environ.get("MODEL_PATH", ROOT / "models" / "final_resnet18.pt"))
+MODEL_PATH = Path(os.environ.get("MODEL_PATH", ROOT / "models" / "final_mobilenet_v3_small.pt"))
 FRONTEND_DIST = Path(os.environ.get("FRONTEND_DIST", ROOT / "app" / "frontend" / "dist"))
-FEEDBACK_FILE = Path(os.environ.get("FEEDBACK_FILE", ROOT / "app" / "backend" / "feedback" / "feedback.csv"))
 LOW_CONFIDENCE = float(os.environ.get("LOW_CONFIDENCE", 0.5))
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_SIDE = 1024
@@ -34,6 +33,16 @@ MAX_SIDE = 1024
 GLYPHS = {"ha": "ꦲ", "na": "ꦤ", "ca": "ꦕ", "ra": "ꦫ", "ka": "ꦏ", "da": "ꦢ", "ta": "ꦠ",
           "sa": "ꦱ", "wa": "ꦮ", "la": "ꦭ", "pa": "ꦥ", "dha": "ꦝ", "ja": "ꦗ", "ya": "ꦪ",
           "nya": "ꦚ", "ma": "ꦩ", "ga": "ꦒ", "ba": "ꦧ", "tha": "ꦛ", "nga": "ꦔ"}
+
+SANDHANGAN = {"a": "", "i": "\uA9B6", "u": "\uA9B8", "e": "\uA9BC",
+              "è": "\uA9BA", "o": "\uA9BA\uA9B4", "ar": "\uA982",
+              "ang": "\uA981", "ah": "\uA983"}
+GLYPHS = {base[:-1] + s: glyph + mark
+          for base, glyph in GLYPHS.items()
+          for s, mark in SANDHANGAN.items()}
+
+import unicodedata
+GLYPHS.update({unicodedata.normalize("NFD", k): v for k, v in list(GLYPHS.items())})
 
 
 def load_bundle(path):
@@ -117,53 +126,6 @@ async def predict(image: UploadFile = File(...), source: str = Form("upload")):
     result["source"] = source
     return result
 
-
-class Feedback(BaseModel):
-    source: str = Field(pattern="^(canvas|upload)$")
-    prediction: str
-    confidence: float = Field(ge=0, le=1)
-    is_correct: bool
-    correct_label: Optional[str] = None
-    top: List[str] = []
-
-
-_feedback_lock = threading.Lock()
-FEEDBACK_COLUMNS = ["time", "source", "prediction", "confidence", "is_correct",
-                    "correct_label", "top3", "model"]
-
-
-@app.post("/api/feedback")
-def feedback(fb: Feedback):
-    for name in [fb.prediction, fb.correct_label] + fb.top:
-        if name is not None and name not in LABELS:
-            raise HTTPException(status_code=400, detail="Unknown label: %s" % name)
-    correct_label = fb.prediction if fb.is_correct else fb.correct_label
-    row = [datetime.now().isoformat(timespec="seconds"), fb.source, fb.prediction,
-           round(fb.confidence, 4), fb.is_correct, correct_label or "",
-           " ".join(fb.top[:3]), CONFIG["run_name"]]
-    with _feedback_lock:
-        FEEDBACK_FILE.parent.mkdir(parents=True, exist_ok=True)
-        new = not FEEDBACK_FILE.exists()
-        with open(FEEDBACK_FILE, "a", newline="", encoding="utf-8") as fh:
-            w = csv.writer(fh)
-            if new:
-                w.writerow(FEEDBACK_COLUMNS)
-            w.writerow(row)
-    return dict(status="saved")
-
-
-@app.get("/api/feedback")
-def feedback_summary():
-    if not FEEDBACK_FILE.exists():
-        return dict(total=0, by_source={})
-    with open(FEEDBACK_FILE, encoding="utf-8") as fh:
-        rows = list(csv.DictReader(fh))
-    out = {}
-    for src in ("canvas", "upload"):
-        r = [x for x in rows if x["source"] == src]
-        ok = sum(x["is_correct"] == "True" for x in r)
-        out[src] = dict(n=len(r), correct=ok, accuracy=(ok / len(r)) if r else None)
-    return dict(total=len(rows), by_source=out)
 
 
 if FRONTEND_DIST.exists():

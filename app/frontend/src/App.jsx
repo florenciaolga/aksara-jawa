@@ -102,7 +102,7 @@ export default function App() {
             <AnimatePresence mode="wait">
               {result ? (
                 <motion.div key={result.processed_image} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                  <ResultPanel result={result} labels={info?.labels || []} />
+                  <ResultPanel result={result} />
                 </motion.div>
               ) : (
                 <motion.div
@@ -130,7 +130,7 @@ export default function App() {
 
         {info && (
           <Panel className="reference" delay={0.1}>
-            <h2>20 huruf yang dikenali</h2>
+            <h2>{info.labels.length} aksara yang dikenali</h2>
             <div className="reference-grid">
               {info.labels.map((l, i) => (
                 <motion.div
@@ -139,7 +139,7 @@ export default function App() {
                   initial={{ opacity: 0, y: 24, scale: 0.8 }}
                   whileInView={{ opacity: 1, y: 0, scale: 1 }}
                   viewport={{ once: true }}
-                  transition={{ delay: i * 0.035, type: 'spring', damping: 14 }}
+                  transition={{ delay: (i % 12) * 0.035, type: 'spring', damping: 14 }}
                   whileHover={{ y: -6, rotate: -2 }}
                 >
                   <span className="reference-glyph" lang="jv">
@@ -153,7 +153,7 @@ export default function App() {
         )}
 
         <footer className="footer muted small">
-          Model: {info ? info.model : '…'} · Proyek Deep Learning COMP6826001 · BINUS University
+          Model: {info ? info.model : '…'}
         </footer>
       </div>
     </>

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { animate, motion, useMotionValue, useTransform } from 'motion/react'
-import { sendFeedback } from '../api.js'
 import Mandala from '../art/Mandala.jsx'
 import { rng } from '../art/trees.js'
 
@@ -83,27 +82,7 @@ function Percent({ value }) {
   return <motion.span>{text}</motion.span>
 }
 
-export default function ResultPanel({ result, labels }) {
-  const [state, setState] = useState('ask')
-  const [chosen, setChosen] = useState(null)
-
-  const send = async (isCorrect, correctLabel = null) => {
-    setState('sending')
-    try {
-      await sendFeedback({
-        source: result.source,
-        prediction: result.prediction,
-        confidence: result.confidence,
-        is_correct: isCorrect,
-        correct_label: correctLabel,
-        top: result.top.map((t) => t.label),
-      })
-      setChosen(correctLabel)
-      setState('done')
-    } catch {
-      setState('error')
-    }
-  }
+export default function ResultPanel({ result}) {
 
   return (
     <div className="result">
@@ -164,61 +143,6 @@ export default function ResultPanel({ result, labels }) {
         </div>
       </details>
 
-      <div className="feedback">
-        {state === 'ask' && (
-          <>
-            <span>Apakah hasilnya benar?</span>
-            <div className="feedback-buttons">
-              <button type="button" className="btn ok" onClick={() => send(true)}>
-                ✓ Benar
-              </button>
-              <button type="button" className="btn bad" onClick={() => setState('choose')}>
-                ✗ Salah
-              </button>
-            </div>
-          </>
-        )}
-        {state === 'choose' && (
-          <>
-            <span>Huruf yang benar:</span>
-            <div className="label-grid">
-              {labels
-                .filter((l) => l.label !== result.prediction)
-                .map((l, i) => (
-                  <motion.button
-                    type="button"
-                    key={l.label}
-                    className="label-chip"
-                    onClick={() => send(false, l.label)}
-                    initial={{ opacity: 0, scale: 0.7 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: i * 0.02 }}
-                    whileHover={{ y: -3 }}
-                  >
-                    <span lang="jv">{l.glyph}</span> {l.label}
-                  </motion.button>
-                ))}
-            </div>
-            <button type="button" className="btn ghost small-btn" onClick={() => setState('ask')}>
-              Batal
-            </button>
-          </>
-        )}
-        {state === 'sending' && <span className="muted">Menyimpan…</span>}
-        {state === 'done' && (
-          <motion.span className="thanks" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
-            Matur nuwun! Feedback tersimpan{chosen ? ` (huruf yang benar: ${chosen})` : ''}.
-          </motion.span>
-        )}
-        {state === 'error' && (
-          <span className="error">
-            Feedback gagal disimpan.{' '}
-            <button type="button" className="link" onClick={() => setState('ask')}>
-              Coba lagi
-            </button>
-          </span>
-        )}
-      </div>
     </div>
   )
 }

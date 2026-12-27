@@ -1119,3 +1119,12 @@ h3 {
     transition-duration: 0.01ms !important;
   }
 }
+
+.top-list .top-glyph {
+  flex: 0 0 6rem;
+  width: 6rem;
+  white-space: nowrap;
+}
+.top-list li {
+  grid-template-columns: 6rem 3rem 1fr auto;
+}
